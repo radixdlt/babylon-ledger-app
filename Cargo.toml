@@ -5,6 +5,10 @@ authors = ["siy"]
 edition = "2021"
 description = "Radix Babylon"
 
+[features]
+stack_probe = []
+
+
 [dependencies]
 ledger_device_sdk = "1.47.1"
 ledger_secure_sdk_sys = "1.19.0"

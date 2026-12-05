@@ -29,5 +29,9 @@ pub fn dispatcher<T: Copy>(
         Command::SignPreAuthHashSecp256k1 => {
             sign_preauth_hash_secp256k1::handle(comm, class, state)
         }
+        #[cfg(feature = "stack_probe")]
+        Command::StackPaint => stack_probe::handle_paint(comm),
+        #[cfg(feature = "stack_probe")]
+        Command::StackMeasure => stack_probe::handle_measure(comm),
     }
 }

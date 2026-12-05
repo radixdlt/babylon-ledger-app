@@ -18,6 +18,10 @@ pub enum Command {
     VerifyAddressSecp256k1,
     SignPreAuthHashEd25519,
     SignPreAuthHashSecp256k1,
+    #[cfg(feature = "stack_probe")]
+    StackPaint,
+    #[cfg(feature = "stack_probe")]
+    StackMeasure,
 }
 
 impl TryFrom<ApduHeader> for Command {
@@ -39,6 +43,10 @@ impl TryFrom<ApduHeader> for Command {
             0x91 => Ok(Command::VerifyAddressSecp256k1),
             0xA1 => Ok(Command::SignPreAuthHashEd25519),
             0xA2 => Ok(Command::SignPreAuthHashSecp256k1),
+            #[cfg(feature = "stack_probe")]
+            0xF0 => Ok(Command::StackPaint),
+            #[cfg(feature = "stack_probe")]
+            0xF1 => Ok(Command::StackMeasure),
             _ => Err(AppError::BadIns),
         }
     }
