@@ -8,7 +8,8 @@ pub const SETTING_VERBOSE_MODE: usize = 0;
 pub const SETTING_BLIND_SIGNING: usize = 1;
 
 // 0 = desactivado, distinto de 0 = activado (NBGL escribe OFF_STATE/ON_STATE).
-// Valor inicial: los dos desactivados, igual que el formato anterior (u32 = 3).
+// Valor inicial: los dos desactivados. Es el mismo valor por defecto que el formato
+// anterior (u32 con bits invertidos, 3 = los dos desactivados).
 ledger_device_sdk::nvm_data! {
     static mut SETTINGS: AtomicStorage<[u8; SETTINGS_COUNT]> = AtomicStorage::new(&[0u8; SETTINGS_COUNT]);
 }
