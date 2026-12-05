@@ -44,18 +44,24 @@ impl From<StatusWords> for Reply {
 
 const WORK_BUFFER_LEN: usize = 128;
 
+// NBGL guarda un puntero al `Comm` del SDK para recibir APDUs mientras enseña una
+// pantalla, así que tiene que vivir en memoria estática y no moverse.
+ledger_device_sdk::define_comm!(SDK_COMM);
+
 /// `Comm` del SDK + el `work_buffer` que usa la app para firmas (ed25519/secp256k1).
 /// Deref/DerefMut exponen `append`, `get_data`, `reply`, `reply_ok`,
 /// `get_apdu_metadata`, `next_event` y el campo `rx` del SDK sin reescribirlos.
 pub struct Comm {
-    inner: ledger_device_sdk::io::Comm,
+    inner: &'static mut ledger_device_sdk::io::Comm,
     pub work_buffer: [u8; WORK_BUFFER_LEN],
 }
 
 impl Comm {
+    /// Crea el `Comm` estático del SDK y lo registra en NBGL.
+    /// Solo se puede llamar una vez (el SDK hace panic en la segunda).
     pub fn new() -> Self {
         Self {
-            inner: ledger_device_sdk::io::Comm::new(),
+            inner: ledger_device_sdk::nbgl::init_static_comm(&SDK_COMM),
             work_buffer: [0u8; WORK_BUFFER_LEN],
         }
     }
@@ -71,26 +77,20 @@ impl Comm {
     }
 
     fn sdk(&mut self) -> &mut ledger_device_sdk::io::Comm {
-        &mut self.inner
-    }
-}
-
-impl Default for Comm {
-    fn default() -> Self {
-        Self::new()
+        &mut *self.inner
     }
 }
 
 impl Deref for Comm {
     type Target = ledger_device_sdk::io::Comm;
     fn deref(&self) -> &Self::Target {
-        &self.inner
+        &*self.inner
     }
 }
 
 impl DerefMut for Comm {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.inner
+        &mut *self.inner
     }
 }
 

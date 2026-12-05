@@ -28,7 +28,6 @@ name = "babylon-ledger-app"
 version = "0.8.0"
 dependencies = [
  "blake2",
- "include_gif",
  "ledger_device_sdk",
  "ledger_secure_sdk_sys",
  "sbor",

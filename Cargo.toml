@@ -10,9 +10,8 @@ stack_probe = []
 
 
 [dependencies]
-ledger_device_sdk = "1.47.1"
+ledger_device_sdk = { version = "1.47.1", features = ["nano_nbgl"] }
 ledger_secure_sdk_sys = "1.19.0"
-include_gif = "1.2.0"
 
 sbor = { path = "./sbor", default-features = false }
 
@@ -34,3 +33,9 @@ path = ["44'/1022'"]
 name = "Radix Babylon"
 nanox.icon = "icons/nanox_app_radix.gif"
 nanosplus.icon = "icons/nanox_app_radix.gif"
+stax.icon = "icons/stax_app_radix.gif"
+flex.icon = "icons/flex_app_radix.gif"
+apex_p.icon = "icons/apex_p_app_radix.png"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ledger_device, values("apex_p", "stax", "flex", "nanox", "nanosplus"))'] }

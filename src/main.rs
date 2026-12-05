@@ -24,7 +24,6 @@ mod io;
 mod ledger_display_io;
 mod settings;
 mod sign;
-mod ui;
 mod utilities;
 mod xui;
 
@@ -34,54 +33,43 @@ ledger_device_sdk::set_panic!(ledger_device_sdk::exiting_panic);
 extern "C" fn sample_main() {
     let mut comm = Comm::new();
     let mut state = TxState::new(LedgerTTY::new_tty());
-    let mut main_menu = xui::menu::main_menu::create();
-    let mut ticker = 0i8;
+    let mut home = xui::menu::main_menu::create();
 
     core::intrinsics::black_box(&mut comm);
 
-    #[cfg(not(ledger_device = "stax"))]
-    main_menu.display();
+    home.show_and_return();
 
     loop {
         let event = comm.next_event();
 
         match event {
             Event::Command(ins) => {
-                // Prevent excessive optimization which causes stack overflow on Nano S
+                // Prevent excessive optimization which causes stack overflow
                 core::intrinsics::black_box(ins);
 
                 UxEvent::wakeup();
-                // Prevent excessive optimization which causes stack overflow on Nano S
+                // Prevent excessive optimization which causes stack overflow
                 match core::intrinsics::black_box(dispatcher::dispatcher(
                     &mut comm, ins, &mut state,
                 )) {
                     Ok(()) => comm.reply_ok(),
                     Err(app_error) => comm.reply(app_error),
                 };
-                ticker = 5;
 
-                // Prevent excessive optimization which causes stack overflow on Nano S
+                // Prevent excessive optimization which causes stack overflow
                 core::intrinsics::black_box(ins);
+
+                // Si el comando enseñó alguna pantalla (review, dirección...), volver al home.
+                if xui::take_screen_changed() {
+                    home.show_and_return();
+                }
             }
             Event::Ticker => {
-                if ticker >= 0 {
-                    ticker -= 1;
-
-                    if ticker == 0 {
-                        main_menu.display();
-                    }
-                }
-
                 if UxEvent::enter_screen_lock(&mut comm) {
-                    main_menu.display();
+                    home.show_and_return();
                 }
             }
-            #[cfg(not(ledger_device = "stax"))]
-            Event::Button(button_event) => {
-                UxEvent::wakeup();
-                _ = main_menu.handle(button_event);
-            }
-            #[cfg(ledger_device = "stax")]
+            // Botones (Nano) y toques (Stax/Flex/Apex P): el SDK ya se los pasa a NBGL.
             _ => {}
         }
     }
