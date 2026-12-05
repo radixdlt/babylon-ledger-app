@@ -1,23 +1,27 @@
-// Suppress warnings about StatusWords variants not being used
-#![allow(dead_code)]
-use core::convert::TryFrom;
+//! Capa de IO de la app Radix sobre `ledger_device_sdk::io::Comm` (io_legacy, SDK 1.47.x).
+//!
+//! Sustituye a la copia propia del IO del SDK antiguo (usaba ble/ccid/seph::handle_* y
+//! G_io_app, que ya no existen). Mantiene la MISMA API pública que el resto de la app usa
+//! (`crate::io::{Comm, Event, UxEvent, Reply, StatusWords, ApduHeader}`), para que los
+//! ~30 archivos que la importan no cambien.
+//!
+//! Compatibilidad de protocolo (lo que el host/wallet ve) que se conserva a propósito:
+//! - Status words propios de la app (UserCancelled = 0x6E04, no el 0x6985 del SDK).
+//! - INS desconocido -> 0x6E01 (BadIns): requiere el cambio en command.rs (ver notas).
+//! - CLA libre (0xAA/0xAB/0xAC los valida CommandClass): NO se usa `set_expected_cla`.
 
-#[cfg(target_os = "nanox")]
-use ledger_device_sdk::ble;
-#[cfg(feature = "ccid")]
-use ledger_device_sdk::ccid;
-use ledger_device_sdk::seph;
-use ledger_secure_sdk_sys::buttons::{get_button_event, ButtonEvent, ButtonsState};
-use ledger_secure_sdk_sys::seph as sys_seph;
-pub use ledger_secure_sdk_sys::BOLOS_UX_CONTINUE;
-pub use ledger_secure_sdk_sys::BOLOS_UX_IGNORE;
-pub use ledger_secure_sdk_sys::BOLOS_UX_OK;
-use ledger_secure_sdk_sys::*;
+use core::ops::{Deref, DerefMut};
+
+use ledger_device_sdk::uxapp::UxEvent as SdkUxEvent;
+use ledger_secure_sdk_sys::{BOLOS_UX_CONTINUE, BOLOS_UX_IGNORE, BOLOS_UX_OK};
+
+pub use ledger_device_sdk::io::{ApduHeader, Event, Reply};
 
 use crate::app_error::AppError;
 use crate::command::Command;
 
-// These codes are from the Ledger SDK, so we ought to support them even if they are not used
+/// Status words de la app. Se mantienen los valores originales: difieren del SDK
+/// (p.ej. UserCancelled 0x6E04 aquí, 0x6985 en el SDK) y el host depende de ellos.
 #[derive(Copy, Clone)]
 #[repr(u16)]
 pub enum StatusWords {
@@ -32,78 +36,43 @@ pub enum StatusWords {
     Panic = 0xe000,
 }
 
-#[derive(Debug)]
-#[repr(u8)]
-pub enum SyscallError {
-    InvalidParameter = 2,
-    Overflow,
-    Security,
-    InvalidCrc,
-    InvalidChecksum,
-    InvalidCounter,
-    NotSupported,
-    InvalidState,
-    Timeout,
-    Unspecified,
-}
-
-impl From<u32> for SyscallError {
-    fn from(e: u32) -> SyscallError {
-        match e {
-            2 => SyscallError::InvalidParameter,
-            3 => SyscallError::Overflow,
-            4 => SyscallError::Security,
-            5 => SyscallError::InvalidCrc,
-            6 => SyscallError::InvalidChecksum,
-            7 => SyscallError::InvalidCounter,
-            8 => SyscallError::NotSupported,
-            9 => SyscallError::InvalidState,
-            10 => SyscallError::Timeout,
-            _ => SyscallError::Unspecified,
-        }
-    }
-}
-
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Reply(pub u16);
-
 impl From<StatusWords> for Reply {
     fn from(sw: StatusWords) -> Reply {
         Reply(sw as u16)
     }
 }
 
-impl From<SyscallError> for Reply {
-    fn from(exc: SyscallError) -> Reply {
-        Reply(0x6800 + exc as u16)
-    }
-}
+const WORK_BUFFER_LEN: usize = 128;
 
-extern "C" {
-    pub fn io_usb_hid_send(
-        sndfct: unsafe extern "C" fn(*mut u8, u16),
-        sndlength: u16,
-        apdu_buffer: *const u8,
-    );
-}
-
-#[derive(Eq, PartialEq)]
-pub enum Event<T> {
-    /// APDU event
-    Command(T),
-    /// Button press or release event
-    Button(ButtonEvent),
-    /// Ticker
-    Ticker,
-}
-
+/// `Comm` del SDK + el `work_buffer` que usa la app para firmas (ed25519/secp256k1).
+/// Deref/DerefMut exponen `append`, `get_data`, `reply`, `reply_ok`,
+/// `get_apdu_metadata`, `next_event` y el campo `rx` del SDK sin reescribirlos.
 pub struct Comm {
-    pub apdu_buffer: [u8; 260],
-    pub rx: usize,
-    pub tx: usize,
-    buttons: ButtonsState,
-    pub work_buffer: [u8; 128],
+    inner: ledger_device_sdk::io::Comm,
+    pub work_buffer: [u8; WORK_BUFFER_LEN],
+}
+
+impl Comm {
+    pub fn new() -> Self {
+        Self {
+            inner: ledger_device_sdk::io::Comm::new(),
+            work_buffer: [0u8; WORK_BUFFER_LEN],
+        }
+    }
+
+    pub fn append_work_buffer(&mut self, len: usize) {
+        let Self { inner, work_buffer } = self;
+        inner.append(&work_buffer[..len]);
+    }
+
+    pub fn append_work_buffer_from_to(&mut self, start_idx: usize, end_idx: usize) {
+        let Self { inner, work_buffer } = self;
+        inner.append(&work_buffer[start_idx..end_idx]);
+    }
+
+    fn sdk(&mut self) -> &mut ledger_device_sdk::io::Comm {
+        &mut self.inner
+    }
 }
 
 impl Default for Comm {
@@ -112,295 +81,50 @@ impl Default for Comm {
     }
 }
 
-#[derive(Clone, Copy)]
-#[repr(C)]
-pub struct ApduHeader {
-    /// Class
-    pub cla: u8,
-    /// Instruction
-    pub ins: u8,
-    /// Parameter 1
-    pub p1: u8,
-    /// Parameter 2
-    pub p2: u8,
+impl Deref for Comm {
+    type Target = ledger_device_sdk::io::Comm;
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
 }
 
-impl Comm {
-    pub const fn new() -> Self {
-        Self {
-            apdu_buffer: [0u8; 260],
-            rx: 0,
-            tx: 0,
-            buttons: ButtonsState::new(),
-            work_buffer: [0u8; 128],
-        }
-    }
-
-    fn apdu_send(&mut self) {
-        if !sys_seph::is_status_sent() {
-            sys_seph::send_general_status()
-        }
-
-        while sys_seph::is_status_sent() {
-            sys_seph::seph_recv(&mut self.work_buffer, 0);
-            seph::handle_event(&mut self.apdu_buffer, &self.work_buffer);
-        }
-
-        match unsafe { G_io_app.apdu_state } {
-            APDU_USB_HID => unsafe {
-                io_usb_hid_send(
-                    io_usb_send_apdu_data,
-                    self.tx as u16,
-                    self.apdu_buffer.as_ptr(),
-                );
-            },
-            APDU_RAW => {
-                let len = (self.tx as u16).to_be_bytes();
-                sys_seph::seph_send(&[sys_seph::SephTags::RawAPDU as u8, len[0], len[1]]);
-                sys_seph::seph_send(&self.apdu_buffer[..self.tx]);
-            }
-            #[cfg(feature = "ccid")]
-            APDU_USB_CCID => {
-                ccid::send(&self.apdu_buffer[..self.tx]);
-            }
-            #[cfg(target_os = "nanox")]
-            APDU_BLE => {
-                ble::send(&self.apdu_buffer[..self.tx]);
-            }
-            _ => (),
-        }
-        self.tx = 0;
-        self.rx = 0;
-        unsafe {
-            G_io_app.apdu_state = APDU_IDLE;
-            G_io_app.apdu_media = IO_APDU_MEDIA_NONE;
-            G_io_app.apdu_length = 0;
-        }
-    }
-
-    pub fn next_event<T: TryFrom<ApduHeader>>(&mut self) -> Event<T> {
-        unsafe {
-            G_io_app.apdu_state = APDU_IDLE;
-            G_io_app.apdu_media = IO_APDU_MEDIA_NONE;
-            G_io_app.apdu_length = 0;
-        }
-
-        loop {
-            if let Some(value) = self.read_event() {
-                return value;
-            }
-        }
-    }
-
-    pub fn read_event<T: TryFrom<ApduHeader>>(&mut self) -> Option<Event<T>> {
-        // Signal end of command stream from SE to MCU
-        // And prepare reception
-        if !sys_seph::is_status_sent() {
-            sys_seph::send_general_status();
-        }
-        // Fetch the next message from the MCU
-        let _rx = sys_seph::seph_recv(&mut self.work_buffer, 0);
-
-        // message = [ tag, len_hi, len_lo, ... ]
-        let tag = self.work_buffer[0];
-        let len = u16::from_be_bytes([self.work_buffer[1], self.work_buffer[2]]);
-
-        match seph::Events::from(tag) {
-            seph::Events::ButtonPush => {
-                let button_info = self.work_buffer[3] >> 1;
-                if let Some(btn_evt) = get_button_event(&mut self.buttons, button_info) {
-                    return Some(Event::Button(btn_evt));
-                }
-            }
-            seph::Events::USBEvent => {
-                if len == 1 {
-                    seph::handle_usb_event(self.work_buffer[3]);
-                }
-            }
-            seph::Events::USBXFEREvent => {
-                if len >= 3 {
-                    seph::handle_usb_ep_xfer_event(&mut self.apdu_buffer, &self.work_buffer);
-                }
-            }
-            seph::Events::CAPDUEvent => {
-                seph::handle_capdu_event(&mut self.apdu_buffer, &self.work_buffer)
-            }
-
-            #[cfg(target_os = "nanox")]
-            seph::Events::BleReceive => ble::receive(&mut self.apdu_buffer, &self.work_buffer),
-
-            seph::Events::TickerEvent => return Some(Event::Ticker),
-            _ => (),
-        }
-
-        if unsafe { G_io_app.apdu_state } != APDU_IDLE && unsafe { G_io_app.apdu_length } > 0 {
-            self.rx = unsafe { G_io_app.apdu_length as usize };
-
-            // Reject incomplete APDUs
-            if self.rx < 4 {
-                self.reply(StatusWords::BadLen);
-                return None;
-            }
-
-            // Check for data length by using `get_data`
-            if let Err(sw) = self.get_data() {
-                self.reply(sw);
-                return None;
-            }
-
-            let res = T::try_from(*self.get_apdu_metadata());
-            match res {
-                Ok(ins) => {
-                    return Some(Event::Command(ins));
-                }
-                Err(_) => {
-                    // Invalid Ins code. Send automatically an error, mask
-                    // the bad instruction to the application and just
-                    // discard this event.
-                    self.reply(StatusWords::BadIns);
-                }
-            }
-        }
-        None
-    }
-
-    pub fn reply<T: Into<Reply>>(&mut self, reply: T) {
-        let sw = reply.into().0;
-        // Append status word
-        self.apdu_buffer[self.tx] = (sw >> 8) as u8;
-        self.apdu_buffer[self.tx + 1] = sw as u8;
-        self.tx += 2;
-        // Transmit the response
-        self.apdu_send();
-    }
-
-    pub fn reply_ok(&mut self) {
-        self.reply(StatusWords::Ok);
-    }
-
-    pub fn get_apdu_metadata(&self) -> &ApduHeader {
-        assert!(self.apdu_buffer.len() >= 4);
-        let ptr = &self.apdu_buffer as *const u8 as *const ApduHeader;
-        unsafe { &*ptr }
-    }
-
-    pub fn get_data(&self) -> Result<&[u8], StatusWords> {
-        if self.rx == 4 {
-            Ok(&[]) // Conforming zero-data APDU
-        } else {
-            let first_len_byte = self.apdu_buffer[4] as usize;
-            let get_data_from_buffer = |len, offset| {
-                if len == 0 || len + offset > self.rx {
-                    Err(StatusWords::BadLen)
-                } else {
-                    Ok(&self.apdu_buffer[offset..offset + len])
-                }
-            };
-            match (first_len_byte, self.rx) {
-                (0, 5) => Ok(&[]), // Non-conforming zero-data APDU
-                (0, 6) => Err(StatusWords::BadLen),
-                (0, _) => {
-                    let len =
-                        u16::from_le_bytes([self.apdu_buffer[5], self.apdu_buffer[6]]) as usize;
-                    get_data_from_buffer(len, 7)
-                }
-                (len, _) => get_data_from_buffer(len, 5),
-            }
-        }
-    }
-
-    pub fn append(&mut self, m: &[u8]) {
-        for c in m.iter() {
-            self.apdu_buffer[self.tx] = *c;
-            self.tx += 1;
-        }
-    }
-
-    pub fn append_work_buffer(&mut self, len: usize) {
-        for i in 0..len {
-            self.apdu_buffer[self.tx] = self.work_buffer[i];
-            self.tx += 1;
-        }
-    }
-
-    pub fn append_work_buffer_from_to(&mut self, start_idx: usize, end_idx: usize) {
-        let len = end_idx - start_idx;
-        for i in 0..len {
-            self.apdu_buffer[self.tx] = self.work_buffer[i + start_idx];
-            self.tx += 1;
-        }
+impl DerefMut for Comm {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.inner
     }
 }
 
 //--------------------------------------------------------------
-// Screen Saver/PIN Lock functionality
+// Salvapantallas / bloqueo por PIN
 //--------------------------------------------------------------
 
-fn os_ux_rs(params: &bolos_ux_params_t) {
-    unsafe { os_ux(params as *const bolos_ux_params_t as *mut bolos_ux_params_t) };
-}
-fn last_status() -> u32 {
-    unsafe { os_sched_last_status(TASK_BOLOS_UX as u32) as u32 }
-}
-
-#[allow(clippy::unnecessary_cast)]
-fn scheduler_is_not_running() -> bool {
-    let rc = unsafe { os_sched_is_running(TASK_SUBTASKS_START as u32) as u8 };
-    rc != BOLOS_TRUE as u8
-}
-
-#[repr(u8)]
-pub enum UxEvent {
-    Event = BOLOS_UX_EVENT,
-    WakeUp = BOLOS_UX_WAKE_UP,
-}
+/// Misma API que la versión anterior de la app (wakeup / enter_screen_lock),
+/// implementada con `ledger_device_sdk::uxapp::UxEvent`.
+pub enum UxEvent {}
 
 impl UxEvent {
-    pub fn request(&self) -> u32 {
-        let params = bolos_ux_params_s {
-            ux_id: match self {
-                Self::Event => Self::Event as u8,
-                Self::WakeUp => Self::WakeUp as u8,
-            },
-            ..Default::default()
-        };
-
-        os_ux_rs(&params);
-
-        last_status()
-    }
-
     pub fn wakeup() {
-        if UxEvent::Event.request() == BOLOS_UX_OK {
-            UxEvent::WakeUp.request();
+        if SdkUxEvent::Event.request() == BOLOS_UX_OK {
+            SdkUxEvent::WakeUp.request();
         }
     }
 
+    /// Devuelve `true` si el dispositivo estaba bloqueado (y ya se ha desbloqueado).
+    /// Mientras está bloqueado, cualquier APDU recibido se responde con NothingReceived,
+    /// como hacía la versión anterior.
     pub fn enter_screen_lock(comm: &mut Comm) -> bool {
-        if UxEvent::Event.request() != BOLOS_UX_OK {
-            UxEvent::block_and_get_event(comm);
-            true
-        } else {
-            false
+        if SdkUxEvent::Event.request() == BOLOS_UX_OK {
+            return false;
         }
-    }
-
-    pub fn block_and_get_event(comm: &mut Comm) {
-        let mut ret = last_status();
-
-        while ret == BOLOS_UX_IGNORE || ret == BOLOS_UX_CONTINUE {
-            if scheduler_is_not_running() {
-                let event: Option<Event<Command>> = comm.read_event();
-
-                UxEvent::Event.request();
-
-                if let Some(Event::Command(_)) = event {
-                    comm.reply(AppError::NothingReceived);
-                }
-            } else {
-                unsafe { os_sched_yield(BOLOS_UX_OK as u8) };
+        loop {
+            let (ret, event) = SdkUxEvent::block_and_get_event::<Command>(comm.sdk());
+            if let Some(Event::Command(_)) = event {
+                comm.reply(AppError::NothingReceived);
+                continue;
             }
-            ret = last_status();
+            if ret != BOLOS_UX_IGNORE && ret != BOLOS_UX_CONTINUE {
+                return true;
+            }
         }
     }
 }

@@ -6,7 +6,7 @@ pub enum SignType {
     Proof,
     PreAuthHash,
 }
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub fn ask_user(sign_type: SignType) -> bool {
     let message: &[&str] = match sign_type {
         SignType::TX => &["Sign TX?"],
@@ -15,7 +15,7 @@ pub fn ask_user(sign_type: SignType) -> bool {
     };
     MultipageValidator::new(message, &["Sign"], &["Reject"]).ask()
 }
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub fn ask_user(sign_type: SignType) -> bool {
     false
 }

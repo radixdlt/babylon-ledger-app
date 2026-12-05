@@ -1,3 +1,5 @@
+#![feature(generic_const_exprs)]
+#![allow(incomplete_features)]
 #![no_std]
 #![no_main]
 #![feature(result_option_inspect)]
@@ -37,7 +39,7 @@ extern "C" fn sample_main() {
 
     core::intrinsics::black_box(&mut comm);
 
-    #[cfg(not(target_os = "stax"))]
+    #[cfg(not(ledger_device = "stax"))]
     main_menu.display();
 
     loop {
@@ -74,12 +76,12 @@ extern "C" fn sample_main() {
                     main_menu.display();
                 }
             }
-            #[cfg(not(target_os = "stax"))]
+            #[cfg(not(ledger_device = "stax"))]
             Event::Button(button_event) => {
                 UxEvent::wakeup();
                 _ = main_menu.handle(button_event);
             }
-            #[cfg(target_os = "stax")]
+            #[cfg(ledger_device = "stax")]
             _ => {}
         }
     }

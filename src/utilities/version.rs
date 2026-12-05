@@ -1,13 +1,13 @@
 use sbor::utilities::conversion::bytes_to_number;
 
 // Note that CLion Rust plugin marks all choices as inactive, there is no way to configure this
-#[cfg(target_os = "nanos")]
+#[cfg(ledger_device = "nanos")]
 pub const MODEL_DATA: [u8; 1] = [0];
 
-#[cfg(target_os = "nanosplus")]
+#[cfg(ledger_device = "nanosplus")]
 pub const MODEL_DATA: [u8; 1] = [1];
 
-#[cfg(target_os = "nanox")]
+#[cfg(ledger_device = "nanox")]
 pub const MODEL_DATA: [u8; 1] = [2];
 
 const VERSION_MAJOR: &[u8] = env!("CARGO_PKG_VERSION_MAJOR").as_bytes();

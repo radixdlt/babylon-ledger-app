@@ -1,4 +1,4 @@
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub mod main_menu {
     use crate::settings::Settings;
     use crate::ui::menu::{Menu, MenuFeature, MenuItem};
@@ -141,5 +141,5 @@ pub mod main_menu {
         Menu::new(menu)
     }
 }
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub mod main_menu {}

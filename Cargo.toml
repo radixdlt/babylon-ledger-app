@@ -6,8 +6,8 @@ edition = "2021"
 description = "Radix Babylon"
 
 [dependencies]
-ledger_device_sdk = "1.18.3"
-ledger_secure_sdk_sys = "1.5.2"
+ledger_device_sdk = "1.47.1"
+ledger_secure_sdk_sys = "1.19.0"
 include_gif = "1.2.0"
 
 sbor = { path = "./sbor", default-features = false }
@@ -21,13 +21,12 @@ lto = false
 
 [profile.release]
 opt-level = "z"
-lto = false
+lto = true
 
 [package.metadata.ledger]
 curve = ["ed25519", "secp256k1"]
 flags = "0x040"
 path = ["44'/1022'"]
 name = "Radix Babylon"
-nanos.icon = "icons/nanos_app_radix.gif"
 nanox.icon = "icons/nanox_app_radix.gif"
 nanosplus.icon = "icons/nanox_app_radix.gif"

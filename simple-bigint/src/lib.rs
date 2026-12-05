@@ -1,5 +1,4 @@
 #![feature(generic_const_exprs)]
-#![feature(bigint_helper_methods)]
 #![allow(incomplete_features)]
 #![cfg_attr(not(test), no_std)]
 

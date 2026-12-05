@@ -2,7 +2,7 @@ use crate::sign::instruction_processor::InstructionProcessor;
 use crate::xui::{fee, titled_message};
 use sbor::print::tx_summary_detector::TransferDetails;
 
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub fn display<T: Copy>(details: &TransferDetails, processor: &mut InstructionProcessor<T>) {
     titled_message::display(b"TX Type:", b"Transfer");
     titled_message::display(b"From:", processor.format_address(&details.src_address));
@@ -23,5 +23,5 @@ pub fn display<T: Copy>(details: &TransferDetails, processor: &mut InstructionPr
     }
 }
 
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub fn display<T: Copy>(details: &TransferDetails, processor: &mut InstructionProcessor<T>) {}

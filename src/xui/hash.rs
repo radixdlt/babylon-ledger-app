@@ -3,7 +3,7 @@ use crate::xui::{fee, titled_message};
 use sbor::digest::digest::Digest;
 use sbor::math::Decimal;
 
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub fn display<T: Copy>(
     digest: &Digest,
     fee: &Option<Decimal>,
@@ -15,17 +15,17 @@ pub fn display<T: Copy>(
         fee::display(fee, processor);
     }
 }
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub fn error() {
     titled_message::display_error("\nBlind signing must\nbe enabled in Settings");
 }
 
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub fn display<T: Copy>(
     digest: &Digest,
     fee: &Option<Decimal>,
     processor: &mut InstructionProcessor<T>,
 ) {
 }
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub fn error() {}

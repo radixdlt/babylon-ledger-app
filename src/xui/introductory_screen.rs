@@ -2,7 +2,7 @@ use crate::app_error::AppError;
 use crate::sign::sign_mode::SignMode;
 use crate::ui::single_message::SingleMessage;
 
-#[cfg(not(target_os = "stax"))]
+#[cfg(not(ledger_device = "stax"))]
 pub fn display(sign_mode: SignMode) -> Result<(), AppError> {
     let text = match sign_mode {
         SignMode::TxEd25519Verbose
@@ -20,7 +20,7 @@ pub fn display(sign_mode: SignMode) -> Result<(), AppError> {
     Ok(())
 }
 
-#[cfg(target_os = "stax")]
+#[cfg(ledger_device = "stax")]
 pub fn display(sign_mode: SignMode) -> Result<(), AppError> {
     Ok(())
 }
