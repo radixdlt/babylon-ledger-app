@@ -19,22 +19,9 @@ const CHARS_PER_LINE: usize = 16;
 
 const DEFAULT_FONT_HEIGHT: usize = 11;
 
-// Nano S with smallest screen resolution
-#[cfg(ledger_device = "nanos")]
-pub const LINE1_Y: usize = 0;
-#[cfg(ledger_device = "nanos")]
-pub const LINE2_Y: usize = (SCREEN_HEIGHT - DEFAULT_FONT_HEIGHT) / 2;
-#[cfg(ledger_device = "nanos")]
-pub const LINE3_Y: usize = SCREEN_HEIGHT - DEFAULT_FONT_HEIGHT;
-
-// Remaining devices
-#[cfg(not(ledger_device = "nanos"))]
 const VERTICAL_SPACING: usize = DEFAULT_FONT_HEIGHT + 1;
-#[cfg(not(ledger_device = "nanos"))]
 pub const LINE1_Y: usize = LINE2_Y - VERTICAL_SPACING;
-#[cfg(not(ledger_device = "nanos"))]
 pub const LINE2_Y: usize = (SCREEN_HEIGHT - VERTICAL_SPACING) / 2;
-#[cfg(not(ledger_device = "nanos"))]
 pub const LINE3_Y: usize = LINE2_Y + VERTICAL_SPACING;
 
 impl<'a> MultilineMessageScroller<'a> {

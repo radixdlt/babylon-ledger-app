@@ -1,9 +1,6 @@
 use sbor::utilities::conversion::bytes_to_number;
 
 // Note that CLion Rust plugin marks all choices as inactive, there is no way to configure this
-#[cfg(ledger_device = "nanos")]
-pub const MODEL_DATA: [u8; 1] = [0];
-
 #[cfg(ledger_device = "nanosplus")]
 pub const MODEL_DATA: [u8; 1] = [1];
 
