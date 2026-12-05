@@ -9,7 +9,7 @@ pub fn display(message: &[u8]) -> bool {
     };
 
     let approved = NbglAddressReview::new()
-        .verify_str("Verify Radix address")
+        .review_title("Verify Radix address")
         .show(address);
 
     // Pantalla de estado: dirección verificada o verificación cancelada.

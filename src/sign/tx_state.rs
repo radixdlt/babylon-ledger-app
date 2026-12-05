@@ -200,9 +200,7 @@ impl<T: Copy> TxState<T> {
 
         Self::to_hex(challenge, &mut nonce_hex);
 
-        auth_details::display(address, origin, &nonce_hex);
-
-        let rc = signature::ask_user(signature::SignType::Proof);
+        let rc = auth_details::display(address, origin, &nonce_hex);
 
         if rc {
             let digest = self.processor.auth_digest(challenge, address, origin)?;
@@ -230,9 +228,7 @@ impl<T: Copy> TxState<T> {
 
         Self::to_hex(message, &mut message_hex);
 
-        pre_auth_hash_details::display(&message_hex);
-
-        let rc = signature::ask_user(signature::SignType::PreAuthHash);
+        let rc = pre_auth_hash_details::display(&message_hex);
 
         if rc {
             self.processor
