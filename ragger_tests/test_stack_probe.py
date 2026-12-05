@@ -4,6 +4,20 @@ Uso (dentro de ragger_tests/):
     ./test-nanox.sh -k stack_probe -s
 El -s es para ver los print() con los resultados.
 """
+
+import pytest
+from ragger.error import ExceptionRAPDU
+
+@pytest.fixture(autouse=True)
+def _require_stack_probe(backend):
+    try:
+        backend.exchange(cla=0xAA, ins=0xF0, p1=0, p2=0, data=b"")  # StackPaint
+    except ExceptionRAPDU as e:
+        if e.status == 0x6E01:
+            pytest.skip("app compilada sin --features stack_probe")
+        raise
+
+
 import struct
 from pathlib import Path
 
