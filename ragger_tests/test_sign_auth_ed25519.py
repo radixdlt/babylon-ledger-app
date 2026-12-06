@@ -1,3 +1,4 @@
+from navigation import review_and_approve
 from typing import Generator
 from pathlib import Path
 from ragger.bip import pack_derivation_path
@@ -13,9 +14,7 @@ INS = 0x61
 
 
 def send_derivation_path(backend, path, navigator):
-    with backend.exchange_async(cla=CLA1, ins=INS, data=pack_derivation_path(path)) as response:
-        navigator.navigate([NavInsID.RIGHT_CLICK])
-
+    backend.exchange(cla=CLA1, ins=INS, data=pack_derivation_path(path))
 
 @contextmanager
 def send_auth_request(backend, daddr, origin, nonce) -> Generator[None, None, None]:
@@ -30,12 +29,7 @@ def sign_auth_ed25519(firmware, backend, navigator, test_name, vector):
     send_derivation_path(backend, "m/44'/1022'/12'/525'/1460'/0'", navigator)
 
     with send_auth_request(backend, vector[1], vector[2], vector[3]):
-        if firmware.device.startswith("nano"):
-            navigator.navigate_and_compare(ROOT_SCREENSHOT_PATH, test_name,
-                                           [NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK,
-                                            NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK,
-                                            NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK,
-                                            NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK])
+        review_and_approve(backend, navigator, test_name, "Sign ownership")
 
     rc = backend.last_async_response.data
     pubkey = ed25519.Ed25519PublicKey.from_public_bytes(bytes(rc[64:96]))

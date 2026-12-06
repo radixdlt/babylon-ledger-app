@@ -1,11 +1,12 @@
 from typing import Generator
 from pathlib import Path
 from ragger.bip import pack_derivation_path
-from ragger.navigator import NavInsID
 from contextlib import contextmanager
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives import hashes
 import hashlib
+
+from navigation import enable_blind_signing, accept_blind_signing_warning, review_and_approve
 
 ROOT_SCREENSHOT_PATH = Path(__file__).parent.resolve()
 
@@ -14,18 +15,9 @@ CLA2 = 0xAC
 INS = 0xA2
 
 
-def enable_blind_signing(navigator, test_name):
-    print("Enable blind signing")
-    navigator.navigate([NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK,  # Settings
-                        NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK,  # Blind signing
-                        NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK,  # Enable
-                        NavInsID.LEFT_CLICK, NavInsID.LEFT_CLICK],  # Main screen
-                       screen_change_before_first_instruction=False)
-
-
 def send_derivation_path(backend, path, navigator):
-    with backend.exchange_async(cla=CLA1, ins=INS, data=pack_derivation_path(path)) as response:
-        navigator.navigate([NavInsID.RIGHT_CLICK])
+    # Con NBGL este APDU no enseña ninguna pantalla.
+    backend.exchange(cla=CLA1, ins=INS, data=pack_derivation_path(path))
 
 
 @contextmanager
@@ -39,14 +31,13 @@ def send_preauth_hash_request(backend, vector) -> Generator[None, None, None]:
 
 
 def sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, vector):
-    enable_blind_signing(navigator, test_name)
+    enable_blind_signing(backend, navigator)
     send_derivation_path(backend, "m/44'/1022'/10'/525'/1238'", navigator)
 
     with send_preauth_hash_request(backend, vector):
-        if firmware.device.startswith("nano"):
-            navigator.navigate_and_compare(ROOT_SCREENSHOT_PATH, test_name,
-                                           [NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK,
-                                            NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK])
+        accept_blind_signing_warning(backend, navigator)
+        review_and_approve(backend, navigator, test_name, "Sign pre-",
+                           screen_change_before_first_instruction=False)
 
     rc = backend.last_async_response.data
     r = int.from_bytes(rc[1:33], byteorder='big', signed=False)

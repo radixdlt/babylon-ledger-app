@@ -1,3 +1,4 @@
+from navigation import confirm_address
 from pathlib import Path
 from ragger.bip import pack_derivation_path
 from ragger.navigator import NavInsID
@@ -16,10 +17,8 @@ INS = 0x81
 def call_and_check(firmware, backend, navigator, test_name, vector):
     path, expected_pub_key = vector
     with backend.exchange_async(cla=CLA1, ins=INS, data=pack_derivation_path(path)) as response:
-        if firmware.device.startswith("nano"):
-            navigator.navigate_and_compare(ROOT_SCREENSHOT_PATH, test_name,
-                                           [NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK,
-                                            NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK, ])
+        confirm_address(backend, navigator, test_name)
+
     pk = backend.last_async_response.data.decode('utf-8')
     assert pk == expected_pub_key, "Invalid address\nExpected: " + expected_pub_key + "\nReceived: " + pk
 
