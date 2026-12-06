@@ -214,11 +214,10 @@ impl Bip32Path {
         let mut path = Bip32Path::new(path_len);
         let mut idx = 1usize;
 
-        for i in 0..path_len as usize {
-            path.path[i] = read_u32_be(&data[idx..]);
+        for element in path.path[..path_len as usize].iter_mut() {
+            *element = read_u32_be(&data[idx..]);
             idx += 4;
         }
-
         Ok(path)
     }
 

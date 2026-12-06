@@ -71,11 +71,10 @@ extern "C" fn sample_main() {
 
 
             }
-            Event::Ticker => {
-                if UxEvent::enter_screen_lock(&mut comm) {
-                    home.show_and_return();
-                }
+            Event::Ticker if UxEvent::enter_screen_lock(&mut comm) => {
+                home.show_and_return();
             }
+
             // Botones (Nano) y toques (Stax/Flex/Apex P): el SDK ya se los pasa a NBGL.
             _ => {}
         }
