@@ -21,7 +21,7 @@ pub fn display(address: &[u8], origin: &[u8], nonce_hex: &[u8]) -> bool {
 
     let approved = NbglReview::new()
         .tx_type(TransactionType::Message)
-        .titles("Review authentication request", "", "Sign authentication request")
+        .titles("Review ownership proof", "", "Sign ownership proof")
         .show(&fields);
 
     NbglReviewStatus::new()

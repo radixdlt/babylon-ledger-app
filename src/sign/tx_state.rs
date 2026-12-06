@@ -15,7 +15,8 @@ use crate::sign::instruction_processor::InstructionProcessor;
 use crate::sign::sign_mode::SignMode;
 use crate::sign::sign_outcome::SignOutcome;
 use crate::xui::{
-    auth_details, fee, hash, introductory_screen, pre_auth_hash_details, signature, transfer,
+    auth_details, fee, hash, introductory_screen, pre_auth_hash_details, signature, 
+    titled_message, transfer,
 };
 
 const AUTH_CHALLENGE_LENGTH: usize = 32;
@@ -41,6 +42,7 @@ impl<T: Copy> TxState<T> {
     pub fn reset(&mut self) {
         self.processor.reset();
         self.decoder.reset();
+        titled_message::reset();
     }
 
     pub fn send_settings(&self, comm: &mut Comm) -> Result<(), AppError> {
@@ -170,6 +172,10 @@ impl<T: Copy> TxState<T> {
                 | SignMode::TxEd25519Summary
                 | SignMode::TxSecp256k1Summary => self.decode_tx_intent(comm.get_data()?, class)?,
             }
+        }
+        // El usuario rechazó a mitad de la revisión: no se sigue decodificando ni se firma.
+        if titled_message::is_rejected() {
+            return Ok(SignOutcome::SigningRejected);
         }
 
         if class == CommandClass::LastData {

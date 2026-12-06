@@ -14,6 +14,7 @@ use crate::app_error::AppError;
 use crate::io::{Comm, Event, UxEvent};
 use crate::ledger_display_io::LedgerTTY;
 use crate::sign::tx_state::TxState;
+use ledger_device_sdk::nbgl::PageIndex;
 
 mod app_error;
 mod command;
@@ -61,8 +62,17 @@ extern "C" fn sample_main() {
 
                 // Si el comando enseñó alguna pantalla (review, dirección...), volver al home.
                 if xui::take_screen_changed() {
-                    home.show_and_return();
+                    if xui::take_go_to_settings() {
+                        // Aviso de blind signing desactivado → "Go to settings".
+                        home.set_start_page(PageIndex::Settings(0));
+                        home.show_and_return();
+                        home.set_start_page(PageIndex::Home);
+                    } else {
+                        home.show_and_return();
+                    }
                 }
+
+
             }
             Event::Ticker => {
                 if UxEvent::enter_screen_lock(&mut comm) {

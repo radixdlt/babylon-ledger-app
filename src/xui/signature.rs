@@ -1,11 +1,13 @@
+use crate::xui::titled_message;
+
+/// ROLA y pre-auth ya confirman en su propia revisión (fase 3); solo queda SignTx.
 #[repr(u8)]
 pub enum SignType {
     TX,
-    Proof,
-    PreAuthHash,
 }
 
-// TODO(nbgl fases 3-4): confirmación final del review. Mientras tanto rechaza siempre.
-pub fn ask_user(_sign_type: SignType) -> bool {
-    false
+pub fn ask_user(sign_type: SignType) -> bool {
+    match sign_type {
+        SignType::TX => titled_message::finish("Sign transaction"),
+    }
 }

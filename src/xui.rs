@@ -25,3 +25,18 @@ pub fn take_screen_changed() -> bool {
     SCREEN_CHANGED.store(false, Ordering::Relaxed);
     changed
 }
+
+/// El aviso de blind signing desactivado pidió abrir los ajustes.
+static GO_TO_SETTINGS: AtomicBool = AtomicBool::new(false);
+
+pub fn request_go_to_settings() {
+    GO_TO_SETTINGS.store(true, Ordering::Relaxed);
+}
+
+pub fn take_go_to_settings() -> bool {
+    let go = GO_TO_SETTINGS.load(Ordering::Relaxed);
+    GO_TO_SETTINGS.store(false, Ordering::Relaxed);
+    go
+}
+
+
