@@ -1,15 +1,16 @@
 CLA = 0xAA
 INS = 0x11
+from ledgered.devices import DeviceType
 
 # Orden de la gama, de menor a mayor (src/utilities/version.rs).
 MODEL = {
-    "nanosp": "01",
-    "nanox": "02",
-    "flex": "03",
-    "stax": "04",
-    "apex_p": "05",
+    DeviceType.NANOSP: "01",
+    DeviceType.NANOX: "02",
+    DeviceType.FLEX: "03",
+    DeviceType.STAX: "04",
+    DeviceType.APEX_P: "05",
 }
 
 
-def test_get_device_model(firmware, backend):
-    assert backend.exchange(cla=CLA, ins=INS).data.hex() == MODEL[firmware.device]
+def test_get_device_model(backend):
+    assert backend.exchange(cla=CLA, ins=INS).data.hex() == MODEL[backend.device.type]

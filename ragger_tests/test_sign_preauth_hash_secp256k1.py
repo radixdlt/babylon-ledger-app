@@ -30,7 +30,7 @@ def send_preauth_hash_request(backend, vector) -> Generator[None, None, None]:
         yield response
 
 
-def sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, vector):
+def sign_preauth_hash_secp256k1(backend, navigator, test_name, vector):
     enable_blind_signing(backend, navigator)
     send_derivation_path(backend, "m/44'/1022'/10'/525'/1238'", navigator)
 
@@ -52,40 +52,40 @@ def sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, vector)
         print("Invalid signature ", e)
 
 
-def test_sign_preauth_hash_secp256k1_0(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'0')
+def test_sign_preauth_hash_secp256k1_0(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'0')
 
-def test_sign_preauth_hash_secp256k1_1(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'1')
-
-
-def test_sign_preauth_hash_secp256k1_2(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'2')
+def test_sign_preauth_hash_secp256k1_1(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'1')
 
 
-def test_sign_preauth_hash_secp256k1_3(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'3')
+def test_sign_preauth_hash_secp256k1_2(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'2')
 
 
-def test_sign_preauth_hash_secp256k1_4(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'4')
+def test_sign_preauth_hash_secp256k1_3(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'3')
 
 
-def test_sign_preauth_hash_secp256k1_5(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'5')
+def test_sign_preauth_hash_secp256k1_4(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'4')
 
 
-def test_sign_preauth_hash_secp256k1_6(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'6')
+def test_sign_preauth_hash_secp256k1_5(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'5')
 
 
-def test_sign_preauth_hash_secp256k1_7(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'7')
+def test_sign_preauth_hash_secp256k1_6(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'6')
 
 
-def test_sign_preauth_hash_secp256k1_8(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'8')
+def test_sign_preauth_hash_secp256k1_7(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'7')
 
 
-def test_sign_preauth_hash_secp256k1_9(firmware, backend, navigator, test_name):
-    sign_preauth_hash_secp256k1(firmware, backend, navigator, test_name, b'9')
+def test_sign_preauth_hash_secp256k1_8(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'8')
+
+
+def test_sign_preauth_hash_secp256k1_9(backend, navigator, test_name):
+    sign_preauth_hash_secp256k1(backend, navigator, test_name, b'9')

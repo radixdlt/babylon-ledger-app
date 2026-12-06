@@ -7,7 +7,7 @@ from navigation import is_nano
 ROOT_SCREENSHOT_PATH = Path(__file__).parent.resolve()
 
 
-def test_dashboard_navigation(firmware, backend, navigator, test_name):
+def test_dashboard_navigation(backend, navigator, test_name):
     if is_nano(backend):
         # Carrusel de la home: "Radix Babylon is ready" → App settings → App info → Quit
         instructions = [NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK]

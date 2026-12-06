@@ -28,7 +28,7 @@ def send_derivation_path(backend, path, navigator):
     backend.exchange(cla=CLA1, ins=INS, data=pack_derivation_path(path))
 
 
-def send_tx_intent(txn, click_count, backend, navigator, firmware, test_name):
+def send_tx_intent(txn, click_count, backend, navigator, test_name):
     num_chunks = len(txn) // 255 + 1
 
     for i in range(num_chunks):
@@ -59,11 +59,11 @@ def send_tx_intent(txn, click_count, backend, navigator, firmware, test_name):
     return backend.last_async_response.data
 
 
-def sign_tx_secp256k1(firmware, backend, navigator, click_count, file_name, test_name):
+def sign_tx_secp256k1(backend, navigator, click_count, file_name, test_name):
     send_derivation_path(backend, "m/44'/1022'/10'/525'/1238'", navigator)
     txn = read_file(file_name)
 
-    rc = send_tx_intent(txn, click_count, backend, navigator, firmware, test_name)
+    rc = send_tx_intent(txn, click_count, backend, navigator, test_name)
     if click_count == 0:
         return
 
@@ -80,33 +80,33 @@ def sign_tx_secp256k1(firmware, backend, navigator, click_count, file_name, test
         raise
 
 
-def test_sign_tx_secp256k1_call_function(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 0, "call_function.txn", test_name)
+def test_sign_tx_secp256k1_call_function(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 0, "call_function.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 13, "simple_transfer.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 13, "simple_transfer.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_new_format(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 10, "simple_transfer_new_format.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_new_format(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 10, "simple_transfer_new_format.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_nft(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 13, "simple_transfer_nft.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_nft(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 13, "simple_transfer_nft.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_nft_by_id(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 13, "simple_transfer_nft_by_id.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_nft_by_id(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 13, "simple_transfer_nft_by_id.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_nft_new_format(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 13, "simple_transfer_nft_new_format.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_nft_new_format(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 13, "simple_transfer_nft_new_format.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_nft_by_id_new_format(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 13, "simple_transfer_nft_by_id_new_format.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_nft_by_id_new_format(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 13, "simple_transfer_nft_by_id_new_format.txn", test_name)
 
 
-def test_sign_tx_secp256k1_simple_transfer_with_multiple_locked_fees(firmware, backend, navigator, test_name):
-    sign_tx_secp256k1(firmware, backend, navigator, 10, "simple_transfer_with_multiple_locked_fees.txn", test_name)
+def test_sign_tx_secp256k1_simple_transfer_with_multiple_locked_fees(backend, navigator, test_name):
+    sign_tx_secp256k1(backend, navigator, 10, "simple_transfer_with_multiple_locked_fees.txn", test_name)

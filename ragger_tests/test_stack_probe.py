@@ -93,7 +93,7 @@ def test_stack_probe_get_pubkey(backend):
     record("GetPubKeySecp256k1", backend)
 
 
-def test_stack_probe_sign_tx(backend, navigator, firmware):
+def test_stack_probe_sign_tx(backend, navigator):
     for ins, curve, path in ((0x41, "ed25519", PATH), (0x51, "secp256k1", PATH_SECP_TX)):
         for fname, clicks in TXNS:
             txn = (DATA_PATH / fname).read_bytes()

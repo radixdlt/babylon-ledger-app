@@ -28,7 +28,7 @@ def send_auth_request(backend, daddr, origin, nonce) -> Generator[None, None, No
         yield response
 
 
-def sign_auth_secp256k1(firmware, backend, navigator, test_name, vector):
+def sign_auth_secp256k1(backend, navigator, test_name, vector):
     send_derivation_path(backend, "m/44'/1022'/10'/525'/1238'", navigator)
 
     with send_auth_request(backend, vector[1], vector[2], vector[3]):
@@ -106,37 +106,37 @@ test_vectors = [
 ]
 
 
-def test_sign_auth_secp256k1_0(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[0])
+def test_sign_auth_secp256k1_0(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[0])
 
 
-def test_sign_auth_secp256k1_1(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[1])
+def test_sign_auth_secp256k1_1(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[1])
 
 
-def test_sign_auth_secp256k1_2(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[2])
+def test_sign_auth_secp256k1_2(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[2])
 
 
-def test_sign_auth_secp256k1_3(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[3])
+def test_sign_auth_secp256k1_3(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[3])
 
 
-def test_sign_auth_secp256k1_4(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[4])
+def test_sign_auth_secp256k1_4(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[4])
 
 
-def test_sign_auth_secp256k1_5(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[5])
+def test_sign_auth_secp256k1_5(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[5])
 
 
-def test_sign_auth_secp256k1_6(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[6])
+def test_sign_auth_secp256k1_6(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[6])
 
 
-def test_sign_auth_secp256k1_7(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[7])
+def test_sign_auth_secp256k1_7(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[7])
 
 
-def test_sign_auth_secp256k1_8(firmware, backend, navigator, test_name):
-    sign_auth_secp256k1(firmware, backend, navigator, test_name, test_vectors[8])
+def test_sign_auth_secp256k1_8(backend, navigator, test_name):
+    sign_auth_secp256k1(backend, navigator, test_name, test_vectors[8])
