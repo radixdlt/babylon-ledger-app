@@ -1,3 +1,4 @@
+use crate::xui::logo::LOGO;
 use ledger_device_sdk::nbgl::{
     Field, NbglReview, NbglReviewStatus, StatusType, TransactionType,
 };
@@ -19,7 +20,7 @@ pub fn display(address: &[u8], origin: &[u8], nonce_hex: &[u8]) -> bool {
         Field { name: "Nonce", value: nonce },
     ];
 
-    let approved = NbglReview::new()
+    let approved = NbglReview::new().glyph(&LOGO)
         .tx_type(TransactionType::Message)
         .titles("Review ownership proof", "", "Sign ownership proof")
         .show(&fields);

@@ -1,3 +1,4 @@
+use crate::xui::logo::LOGO;
 use ledger_device_sdk::nbgl::{NbglAddressReview, NbglReviewStatus, StatusType};
 
 /// Muestra la dirección para que el usuario la compare con la de la wallet.
@@ -8,7 +9,7 @@ pub fn display(message: &[u8]) -> bool {
         return false;
     };
 
-    let approved = NbglAddressReview::new()
+    let approved = NbglAddressReview::new().glyph(&LOGO)
         .review_title("Verify Radix address")
         .show(address);
 

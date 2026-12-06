@@ -6,6 +6,7 @@
 //!
 //! `display` se llama desde sbor por un puntero que no devuelve nada, así que el rechazo
 //! se guarda en REJECTED y tx_state lo consulta después de cada paquete.
+use crate::xui::logo::LOGO;
 
 use core::sync::atomic::{AtomicBool, Ordering};
 use ledger_device_sdk::nbgl::{
@@ -20,7 +21,7 @@ const REVIEW_TITLE: &str = "Review transaction";
 
 /// La configuración solo la usa `start`; `next` y `finish` no leen nada del objeto.
 fn review() -> NbglStreamingReview {
-    let review = NbglStreamingReview::new().tx_type(TransactionType::Transaction);
+    let review = NbglStreamingReview::new().glyph(&LOGO).tx_type(TransactionType::Transaction);
     if BLIND.load(Ordering::Relaxed) {
         review.blind()
     } else {
