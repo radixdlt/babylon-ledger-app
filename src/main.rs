@@ -1,11 +1,8 @@
 #![feature(generic_const_exprs)]
 #![allow(incomplete_features)]
+#![allow(internal_features)]
 #![no_std]
 #![no_main]
-#![feature(result_option_inspect)]
-#![feature(asm_const)]
-#![feature(cfg_version)]
-#![feature(const_mut_refs)]
 #![feature(core_intrinsics)]
 
 use handler::dispatcher;
