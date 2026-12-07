@@ -22,10 +22,21 @@ Codes are ordered from the smallest to the largest device. Existing codes did no
 |-----------|-------------|-------|
 | User rejects a signature (ROLA, pre-auth, transaction) | `0x6E50` | Unchanged |
 | User rejects address verification | `0x6E04` (UserCancelled) | **New.** Before 0.8.0 the address was always returned |
-| Pre-auth hash with blind signing disabled | `0x6E72` | Unchanged; the device now shows an explanation |
+| Pre-authorization (hash `0xA1`/`0xA2` or raw `0xA3`/`0xA4`) with blind signing disabled | `0x6E38` | **Changed** (develop, early check): answered with the first packet; before it was `0x6E72` after the last one. The device shows an explanation |
 | Non-decodable transaction with blind signing disabled | `0x6E38` | Unchanged; the device now shows an explanation |
 
-## 3. Work needed outside this repository
+## 3. New commands
+
+| INS (CLA `0xAA` path, `0xAB` continuation, `0xAC` last) | Command |
+|------|---------|
+| `0xA3` | `SignPreAuthRawEd25519`: sign a pre-authorization from the full subintent (hash calculated on the device) |
+| `0xA4` | `SignPreAuthRawSecp256k1`: same, secp256k1 |
+
+They come from the `develop` branch (on-device subintent hash calculation) and are part of 0.8.0.
+Clients that want the device to compute the subintent hash must send the subintent with these commands
+instead of `0xA1`/`0xA2`.
+
+## 4. Work needed outside this repository
 
 ### Sargon (`radixdlt/sargon`)
 - Add the new models to `LedgerHardwareWalletModel`
@@ -55,7 +66,7 @@ Stax, Flex or Apex P device is not recognized by the wallet.
   ("This transaction cannot be clear-signed" + "Go to settings" / "Reject transaction") matches
   their current requirements.
 
-## 4. Known SDK issues (reported upstream / to watch)
+## 5. Known SDK issues (reported upstream / to watch)
 
 - **Apex P, address verification QR view:** the last line of the address under the QR code is cut
   at half height. The main review page shows the full address. This is the NBGL layout of the C SDK;
@@ -67,7 +78,7 @@ Stax, Flex or Apex P device is not recognized by the wallet.
   description nor the Enabled/Disabled state (`nbgl_layoutAddSwitch`). The Nano descriptions are
   shorter than the touch ones for this reason (`src/xui/menu.rs`).
 
-## 5. Implementation notes
+## 6. Implementation notes
 
 - All transaction output (instructions in verbose mode, fee, transfer summary, hash) goes through
   `src/xui/titled_message.rs`, which drives the streaming review. The review starts with the first
