@@ -1,1 +1,0 @@
-cargo ledger --use-prebuilt ./target/nanos/release/babylon-ledger-app build --load nanos

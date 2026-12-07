@@ -38,14 +38,12 @@ impl Default for ValueState {
     }
 }
 
-#[cfg(any(target_os = "nanox", target_os = "nanosplus"))]
-pub const PARAMETER_AREA_SIZE: usize = 256;
-#[cfg(not(any(target_os = "nanox", target_os = "nanosplus")))]
 pub const PARAMETER_AREA_SIZE: usize = 256;
 
-#[cfg(any(target_os = "nanox", target_os = "nanosplus"))]
-pub const DISPLAY_SIZE: usize = 1024; // Nano S+/X have more memory
-#[cfg(not(any(target_os = "nanox", target_os = "nanosplus")))]
+// Device builds target ARM bare-metal (target_os = "none"); host builds (cargo test) do not. Not using ledger_device: cargo-ledger only passes it to the top crate.
+#[cfg(all(target_arch = "arm", target_os = "none"))]
+pub const DISPLAY_SIZE: usize = 1024;
+#[cfg(not(all(target_arch = "arm", target_os = "none")))]
 pub const DISPLAY_SIZE: usize = 2048;
 
 pub const TITLE_SIZE: usize = 32;

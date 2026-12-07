@@ -31,5 +31,9 @@ pub fn dispatcher<T: Copy>(
         }
         Command::SignPreAuthRawEd25519 => sign_preauth_raw_ed25519::handle(comm, class, state),
         Command::SignPreAuthRawSecp256k1 => sign_preauth_raw_secp256k1::handle(comm, class, state),
+        #[cfg(feature = "stack_probe")]
+        Command::StackPaint => stack_probe::handle_paint(comm),
+        #[cfg(feature = "stack_probe")]
+        Command::StackMeasure => stack_probe::handle_measure(comm),
     }
 }

@@ -1,12 +1,18 @@
 use ledger_device_sdk::nvm::{AtomicStorage, SingleStorage};
-use ledger_device_sdk::NVMData;
 
-const BIT_VERBOSE_MODE: u32 = 0x01;
-const BIT_HASH_SIGN: u32 = 0x02;
+/// Número de ajustes. Un byte por ajuste, como exige `NbglHomeAndSettings::nvm_settings`.
+pub const SETTINGS_COUNT: usize = 2;
 
-// Note that bits are stored in inverse mode (0 = true, 1 = false)
-#[link_section = ".nvm_data"]
-static mut SETTINGS: NVMData<AtomicStorage<u32>> = NVMData::new(AtomicStorage::new(&3));
+/// Índices en el almacenamiento. El orden es el de las líneas en la pantalla de ajustes.
+pub const SETTING_VERBOSE_MODE: usize = 0;
+pub const SETTING_BLIND_SIGNING: usize = 1;
+
+// 0 = desactivado, distinto de 0 = activado (NBGL escribe OFF_STATE/ON_STATE).
+// Valor inicial: los dos desactivados. Es el mismo valor por defecto que el formato
+// anterior (u32 con bits invertidos, 3 = los dos desactivados).
+ledger_device_sdk::nvm_data! {
+    static mut SETTINGS: AtomicStorage<[u8; SETTINGS_COUNT]> = AtomicStorage::new(&[0u8; SETTINGS_COUNT]);
+}
 
 pub struct Settings {
     pub verbose_mode: bool,
@@ -14,32 +20,28 @@ pub struct Settings {
 }
 
 impl Settings {
-    #[allow(static_mut_refs)]
     pub fn get() -> Self {
-        let settings = unsafe { SETTINGS.get_mut() };
-        let value = *settings.get_ref();
+        let data = &raw const SETTINGS;
+        // SAFETY: app de un solo hilo; solo se lee.
+        let values = unsafe { *(*data).get_ref().get_ref() };
 
         Settings {
-            verbose_mode: (value & BIT_VERBOSE_MODE) == 0,
-            blind_signing: (value & BIT_HASH_SIGN) == 0,
+            verbose_mode: values[SETTING_VERBOSE_MODE] != 0,
+            blind_signing: values[SETTING_BLIND_SIGNING] != 0,
         }
     }
 
-    #[allow(static_mut_refs)]
-    pub fn update(&self) {
-        let settings = unsafe { SETTINGS.get_mut() };
-        let value = (!self.verbose_mode as u32 * BIT_VERBOSE_MODE)
-            | (!self.blind_signing as u32 * BIT_HASH_SIGN);
-
-        if value != *settings.get_ref() {
-            settings.update(&value);
-        }
+    /// Almacenamiento para `NbglHomeAndSettings::nvm_settings`.
+    ///
+    /// # Safety
+    /// Solo una referencia mutable a la vez: se llama una vez, al crear el menú principal.
+    pub unsafe fn storage() -> &'static mut AtomicStorage<[u8; SETTINGS_COUNT]> {
+        let data = &raw mut SETTINGS;
+        unsafe { (*data).get_mut() }
     }
 
+    /// Respuesta de GetAppSettings: [verbose, blind_signing], 0x00/0x01. Sin cambios.
     pub fn as_bytes(&self) -> [u8; 2] {
-        [
-            [0x00, 0x01][self.verbose_mode as usize],
-            [0x00, 0x01][self.blind_signing as usize],
-        ]
+        [self.verbose_mode as u8, self.blind_signing as u8]
     }
 }

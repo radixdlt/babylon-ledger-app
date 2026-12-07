@@ -1,9 +1,16 @@
-use crate::xui::titled_message;
+use ledger_device_sdk::nbgl::NbglChoice;
 
-#[cfg(not(target_os = "stax"))]
+/// Blind signing desactivado. Se rechaza siempre; el usuario puede ir directo a ajustes.
 pub fn error() {
-    titled_message::display_error("\nBlind signing must\nbe enabled in Settings");
-}
+    let go_to_settings = NbglChoice::new().show(
+        "This transaction cannot be clear-signed",
+        "Enable blind signing in the settings to sign this transaction.",
+        "Go to settings",
+        "Reject transaction",
+    );
 
-#[cfg(target_os = "stax")]
-pub fn error() {}
+    if go_to_settings {
+        crate::xui::request_go_to_settings();
+    }
+    crate::xui::mark_screen_changed();
+}
