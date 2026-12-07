@@ -113,6 +113,20 @@ impl From<DecoderError> for AppError {
         }
     }
 }
+impl From<ledger_device_sdk::io::StatusWords> for AppError {
+    fn from(sw: ledger_device_sdk::io::StatusWords) -> AppError {
+        match sw as u16 {
+            0x6982 => AppError::NothingReceived,
+            0x6e00 => AppError::BadCla,
+            0x6e01 => AppError::BadIns,
+            0x6e02 => AppError::BadP1P2,
+            0x6e03 => AppError::BadLen,
+            _ => AppError::Unknown,
+        }
+    }
+}
+
+
 
 impl From<u32> for AppError {
     fn from(value: u32) -> Self {

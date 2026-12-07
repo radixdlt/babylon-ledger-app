@@ -16,7 +16,7 @@ use crate::sign::sign_mode::{SignMode, SignType};
 use crate::sign::sign_outcome::SignOutcome;
 use crate::xui::{
     auth_details, blind_signing, fee, hash, introductory_screen, pre_auth_hash_details, signature,
-    transfer,
+    titled_message, transfer,
 };
 
 const AUTH_CHALLENGE_LENGTH: usize = 32;
@@ -42,6 +42,8 @@ impl<T: Copy> TxState<T> {
     pub fn reset(&mut self) {
         self.processor.reset();
         self.decoder.reset();
+        // Estado de la revisión NBGL de SignTx (streaming, rechazo a mitad, blind).
+        titled_message::reset();
     }
 
     pub fn send_settings(&self, comm: &mut Comm) -> Result<(), AppError> {
@@ -117,6 +119,11 @@ impl<T: Copy> TxState<T> {
             }
         }
 
+        // El usuario rechazó a mitad de la revisión (verbose): no se sigue decodificando ni se firma.
+        if titled_message::is_rejected() {
+            return Ok(SignOutcome::SigningRejected);
+        }
+
         if class == CommandClass::LastData {
             if sign_mode == SignMode::PreAuthRawEd25519
                 || sign_mode == SignMode::PreAuthRawSecp256k1
@@ -151,9 +158,8 @@ impl<T: Copy> TxState<T> {
 
         Self::convert_to_hex_text(challenge, &mut nonce_hex);
 
-        auth_details::display(address, origin, &nonce_hex);
-
-        let rc = signature::ask_user(signature::SignType::Proof);
+        // NBGL: la revisión termina con firmar/rechazar y devuelve la respuesta del usuario.
+        let rc = auth_details::display(address, origin, &nonce_hex);
 
         if rc {
             let digest = self.processor.auth_digest(challenge, address, origin)?;
@@ -232,9 +238,8 @@ impl<T: Copy> TxState<T> {
 
         Self::convert_to_hex_text(digest.as_bytes(), &mut message_hex);
 
-        pre_auth_hash_details::display(&message_hex);
-
-        let rc = signature::ask_user(signature::SignType::PreAuthHash);
+        // NBGL: la revisión termina con firmar/rechazar y devuelve la respuesta del usuario.
+        let rc = pre_auth_hash_details::display(&message_hex);
 
         if rc {
             self.processor

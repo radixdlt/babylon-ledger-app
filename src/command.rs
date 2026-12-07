@@ -20,6 +20,10 @@ pub enum Command {
     SignPreAuthHashSecp256k1,
     SignPreAuthRawEd25519,
     SignPreAuthRawSecp256k1,
+    #[cfg(feature = "stack_probe")]
+    StackPaint,
+    #[cfg(feature = "stack_probe")]
+    StackMeasure,
 }
 
 impl TryFrom<ApduHeader> for Command {
@@ -43,7 +47,11 @@ impl TryFrom<ApduHeader> for Command {
             0xA2 => Ok(Command::SignPreAuthHashSecp256k1),
             0xA3 => Ok(Command::SignPreAuthRawEd25519),
             0xA4 => Ok(Command::SignPreAuthRawSecp256k1),
-            _ => Err(AppError::NotImplemented),
+            #[cfg(feature = "stack_probe")]
+            0xF0 => Ok(Command::StackPaint),
+            #[cfg(feature = "stack_probe")]
+            0xF1 => Ok(Command::StackMeasure),
+            _ => Err(AppError::BadIns),
         }
     }
 }
